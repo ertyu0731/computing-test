@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Archive{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Archive</h1>
+        <p class="page-subtitle">Tasks you've completed</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-container">
+        <table class="data-table" id="archive-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Subject</th>
+                    <th>Priority</th>
+                    <th>Time Spent</th>
+                    <th>Completed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if tasks %}
+                {% for task in tasks %}
+                <tr>
+                    <td><strong>{{ task.title }}</strong></td>
+                    <td>{{ task.subject or '-' }}</td>
+                    <td>
+                        <span class="badge badge-{{ task.priority|lower }}">
+                            {{ task.priority }}
+                        </span>
+                    </td>
+                    <td>{{ task.time_needed }} hr{% if task.time_needed != 1 %}s{% endif %}</td>
+                    <td class="archive-completed-date">
+                        ✅ {{ task.completed_at[:10] if task.completed_at else '-' }}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="5">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📦</div>
+                            <div class="empty-state-title">No completed tasks yet</div>
+                            <p>Complete tasks from the Tasks tab and they'll appear here</p>
+                            <a href="{{ url_for('tasks') }}" class="btn btn-primary" style="margin-top: 1rem;">
+                                Go to Tasks
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if tasks %}
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header">
+        <h3 class="card-title">🏆 Progress</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem;">
+            <div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem;">Completed</div>
+                <div style="font-size: 2rem; font-weight: 700; color: var(--success);">{{ tasks|length }}</div>
+            </div>
+            <div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem;">Total Hours
+                </div>
+                <div style="font-size: 2rem; font-weight: 700; color: var(--primary);">
+                    {% set total_hours = tasks | map(attribute='time_needed') | sum %}
+                    {{ total_hours }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

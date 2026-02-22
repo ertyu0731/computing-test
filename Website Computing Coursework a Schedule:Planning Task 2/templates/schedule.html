@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Schedule{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Schedule</h1>
+        <p class="page-subtitle">Your tasks arranged by due date and priority</p>
+    </div>
+    <a href="{{ url_for('tasks') }}" class="btn btn-secondary">
+        ← Back to Tasks
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📅 Study Schedule</h3>
+        <span style="color: var(--text-secondary); font-size: 0.875rem;">Sorted by due date & priority</span>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if tasks %}
+        <div class="table-container">
+            <table class="schedule-table" id="schedule-table">
+                <thead>
+                    <tr>
+                        <th>Assignment</th>
+                        <th>Subject</th>
+                        <th>Due Date</th>
+                        <th>Duration</th>
+                        <th>Priority Level</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr data-task-id="{{ task.id }}">
+                        <td><strong>{{ task.title }}</strong></td>
+                        <td>{{ task.subject or '-' }}</td>
+                        <td>{{ task.due_date or '-' }}</td>
+                        <td>{{ task.time_needed }} hr{% if task.time_needed != 1 %}s{% endif %}</td>
+                        <td>
+                            <select class="schedule-priority" data-task-id="{{ task.id }}"
+                                onchange="updateScheduleField({{ task.id }}, 'priority', this.value)">
+                                <option value="High" {% if task.priority=='High' %}selected{% endif %}>High</option>
+                                <option value="Medium" {% if task.priority=='Medium' %}selected{% endif %}>Medium
+                                </option>
+                                <option value="Low" {% if task.priority=='Low' %}selected{% endif %}>Low</option>
+                            </select>
+                        </td>
+                        <td>
+                            <select class="schedule-status" data-task-id="{{ task.id }}"
+                                onchange="updateScheduleField({{ task.id }}, 'status', this.value)">
+                                <option value="Not Started" {% if task.status=='Not Started' %}selected{% endif %}>Not
+                                    Started</option>
+                                <option value="In Progress" {% if task.status=='In Progress' %}selected{% endif %}>In
+                                    Progress</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="schedule-actions" style="padding: 1.25rem 1.5rem;">
+            <a href="{{ url_for('tasks') }}" class="btn btn-secondary">✏️ Edit Schedule</a>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">Proceed →</a>
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📅</div>
+            <div class="empty-state-title">No tasks to schedule</div>
+            <p>Add some tasks first, then come back here to create your schedule</p>
+            <a href="{{ url_for('tasks') }}" class="btn btn-primary" style="margin-top: 1rem;">
+                + Add Tasks
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if tasks %}
+<!-- Schedule Summary -->
+<div class="card" style="margin-top: 1.5rem;">
+    <div class="card-header">
+        <h3 class="card-title">📊 Schedule Summary</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem;">
+            <div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem;">Total Tasks
+                </div>
+                <div style="font-size: 2rem; font-weight: 700; color: var(--primary);">{{ tasks|length }}</div>
+            </div>
+            <div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem;">Total Hours
+                </div>
+                <div style="font-size: 2rem; font-weight: 700; color: var(--warning);">
+                    {% set total_hours = tasks | map(attribute='time_needed') | sum %}
+                    {{ total_hours }}
+                </div>
+            </div>
+            <div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem;">High Priority
+                </div>
+                <div style="font-size: 2rem; font-weight: 700; color: var(--danger);">
+                    {{ tasks | selectattr('priority', 'equalto', 'High') | list | length }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Update task field from schedule inline edit
+    async function updateScheduleField(taskId, field, value) {
+        // Build minimal update payload
+        const row = document.querySelector(`tr[data-task-id="${taskId}"]`);
+        const data = {};
+
+        // Get current values from the row
+        const cells = row.querySelectorAll('td');
+        data.title = cells[0].textContent.trim();
+        data.subject = cells[1].textContent.trim();
+        data.due_date = cells[2].textContent.trim();
+        data.time_needed = parseFloat(cells[3].textContent) || 1;
+        data.priority = row.querySelector('.schedule-priority').value;
+        data.status = row.querySelector('.schedule-status').value;
+
+        // Override the changed field
+        data[field] = value;
+
+        try {
+            await fetch(`/api/tasks/${taskId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+        } catch (error) {
+            console.error('Error updating schedule:', error);
+        }
+    }
+</script>
+{% endblock %}

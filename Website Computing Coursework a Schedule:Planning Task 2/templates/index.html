@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tasks for Today</h1>
+        <p class="page-subtitle">Your daily study schedule</p>
+    </div>
+</div>
+
+<!-- Day Navigator with Arrows -->
+<div class="week-navigator">
+    <button class="week-nav-btn" onclick="navigateDay(-1)">←</button>
+    <div class="day-tabs" id="day-tabs">
+        {% for day in weekly %}
+        <div class="day-tab {% if day.is_today %}today active{% endif %}" data-date="{{ day.date }}"
+            onclick="selectDay('{{ day.date }}')">
+            <div class="day-tab-name">{{ day.day[:3] }}</div>
+            <div class="day-tab-date">{{ day.date_display }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    <button class="week-nav-btn" onclick="navigateDay(1)">→</button>
+</div>
+
+<!-- Day Content Panels -->
+{% for day in weekly %}
+<div class="day-content {% if day.is_today %}active{% endif %}" id="day-{{ day.date }}">
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+            <h3 class="card-title">{{ day.day }} — {{ day.date_display }}</h3>
+            {% if day.hours > 0 %}
+            <span style="color: var(--text-secondary); font-size: 0.85rem;">{{ day.hours }} hrs available</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if day.tasks %}
+            {% for task in day.tasks %}
+            <div class="day-task-card {{ task.priority|lower }}">
+                <div class="day-task-info">
+                    <h4>{{ task.title }}</h4>
+                    <p>{{ task.subject or 'No subject' }} · {{ task.time_needed }} hr{% if task.time_needed != 1 %}s{%
+                        endif %} · Due {{ task.due_date }}</p>
+                </div>
+                <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state" style="padding: 2rem;">
+                <div class="empty-state-icon">🎉</div>
+                <div class="empty-state-title">No tasks for this day!</div>
+                <p>You're all caught up. Add tasks from the Tasks tab.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Weekly Overview Grid -->
+<div class="card" style="margin-top: 1rem;">
+    <div class="card-header">
+        <h3 class="card-title">📅 Weekly Overview</h3>
+    </div>
+    <div class="card-body">
+        <div class="weekly-grid">
+            {% for day in weekly %}
+            <div class="weekly-day {% if day.is_today %}today-col{% endif %}">
+                <div class="weekly-day-header">
+                    {{ day.day[:3] }}
+                    <span class="weekly-day-date">{{ day.date_display }}</span>
+                </div>
+                {% if day.tasks %}
+                {% for task in day.tasks %}
+                <div class="weekly-task-chip">{{ task.title[:15] }}{% if task.title|length > 15 %}...{% endif %}</div>
+                {% endfor %}
+                {% else %}
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-align: center; padding: 0.5rem 0;">Free
+                </div>
+                {% endif %}
+                {% if day.hours > 0 %}
+                <div class="weekly-hours">{{ day.hours }}h</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Links -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
+    <a href="{{ url_for('tasks') }}" class="card" style="text-decoration: none; transition: var(--transition);">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">📋</div>
+            <h3 style="color: var(--text-primary); margin-bottom: 0.25rem; font-size: 1rem;">View All Tasks</h3>
+            <p style="color: var(--text-secondary); font-size: 0.8rem;">Manage your task list</p>
+        </div>
+    </a>
+    <a href="{{ url_for('schedule') }}" class="card" style="text-decoration: none; transition: var(--transition);">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">📅</div>
+            <h3 style="color: var(--text-primary); margin-bottom: 0.25rem; font-size: 1rem;">View Schedule</h3>
+            <p style="color: var(--text-secondary); font-size: 0.8rem;">See your study plan</p>
+        </div>
+    </a>
+    <a href="{{ url_for('settings') }}" class="card" style="text-decoration: none; transition: var(--transition);">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚙️</div>
+            <h3 style="color: var(--text-primary); margin-bottom: 0.25rem; font-size: 1rem;">Settings</h3>
+            <p style="color: var(--text-secondary); font-size: 0.8rem;">Configure study time</p>
+        </div>
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentDayIndex = 0;
+    const dayTabs = document.querySelectorAll('.day-tab');
+
+    // Find today's index
+    dayTabs.forEach((tab, i) => {
+        if (tab.classList.contains('today')) currentDayIndex = i;
+    });
+
+    function selectDay(date) {
+        // Deactivate all
+        document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.day-content').forEach(c => c.classList.remove('active'));
+
+        // Activate selected
+        const tab = document.querySelector(`.day-tab[data-date="${date}"]`);
+        const content = document.getElementById(`day-${date}`);
+        if (tab) tab.classList.add('active');
+        if (content) content.classList.add('active');
+
+        // Update index
+        dayTabs.forEach((t, i) => {
+            if (t.dataset.date === date) currentDayIndex = i;
+        });
+    }
+
+    function navigateDay(direction) {
+        let newIndex = currentDayIndex + direction;
+        if (newIndex < 0) newIndex = dayTabs.length - 1;
+        if (newIndex >= dayTabs.length) newIndex = 0;
+
+        const newDate = dayTabs[newIndex].dataset.date;
+        selectDay(newDate);
+    }
+</script>
+{% endblock %}

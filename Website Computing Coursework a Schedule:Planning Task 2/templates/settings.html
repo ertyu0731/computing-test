@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Settings</h1>
+        <p class="page-subtitle">Configure your available study time</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 700px;">
+    <div class="card-header">
+        <h3 class="card-title">⏰ Insert time used to study</h3>
+    </div>
+    <div class="card-body">
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+            Add dates and how many hours you can study on each day. This helps the scheduler plan your week.
+        </p>
+
+        <div id="study-entries">
+            {% if study_times %}
+            {% for st in study_times %}
+            <div class="study-entry-row">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Date</label>
+                    <input type="date" class="form-input study-date" value="{{ st.study_date }}">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Timing (hours)</label>
+                    <input type="number" class="form-input study-hours" min="0.5" step="0.5" value="{{ st.hours }}"
+                        placeholder="e.g., 2">
+                </div>
+                <button class="remove-entry-btn" onclick="removeEntry(this)" title="Remove entry">✕</button>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="study-entry-row">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Date</label>
+                    <input type="date" class="form-input study-date">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Timing (hours)</label>
+                    <input type="number" class="form-input study-hours" min="0.5" step="0.5" value="1"
+                        placeholder="e.g., 2">
+                </div>
+                <button class="remove-entry-btn" onclick="removeEntry(this)" title="Remove entry">✕</button>
+            </div>
+            {% endif %}
+        </div>
+
+        <button class="add-entry-link" onclick="addEntry()">
+            <span style="font-size: 1.2rem;">+</span> Add date
+        </button>
+
+        <div style="margin-top: 1.5rem;">
+            <button class="btn btn-primary" onclick="saveStudyTimes()">
+                Save Settings
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function addEntry() {
+        const container = document.getElementById('study-entries');
+        const row = document.createElement('div');
+        row.className = 'study-entry-row';
+        row.innerHTML = `
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Date</label>
+                <input type="date" class="form-input study-date">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label">Timing (hours)</label>
+                <input type="number" class="form-input study-hours" min="0.5" step="0.5" value="1" placeholder="e.g., 2">
+            </div>
+            <button class="remove-entry-btn" onclick="removeEntry(this)" title="Remove entry">✕</button>
+        `;
+        container.appendChild(row);
+    }
+
+    function removeEntry(btn) {
+        const rows = document.querySelectorAll('.study-entry-row');
+        if (rows.length > 1) {
+            btn.closest('.study-entry-row').remove();
+        } else {
+            alert('You need at least one entry.');
+        }
+    }
+
+    async function saveStudyTimes() {
+        const entries = [];
+        document.querySelectorAll('.study-entry-row').forEach(row => {
+            const date = row.querySelector('.study-date').value;
+            const hours = parseFloat(row.querySelector('.study-hours').value);
+            if (date && hours) {
+                entries.push({ study_date: date, hours: hours });
+            }
+        });
+
+        try {
+            const response = await fetch('/api/study-times', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ entries: entries })
+            });
+
+            if (response.ok) {
+                alert('Study times saved successfully!');
+                window.location.reload();
+            } else {
+                alert('Failed to save study times');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to save study times');
+        }
+    }
+</script>
+{% endblock %}
